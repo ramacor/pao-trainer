@@ -428,7 +428,7 @@ function speak(txt){
 
 /* ================= cloud-sync ================= */
 const CLOUD_URL = 'https://ramacor.github.io/pao-trainer/';
-const SYNC_URL = 'https://ckhwukostjsutnihzudi.supabase.co/functions/v1/pao/state';
+const SYNC_URL = 'https://pao-trainer.interex.workers.dev/state';
 let syncTimer = null, syncBusy = false, SYNCAPPLYING = false;
 function markDirty(){
   if(SYNCAPPLYING || !SET.syncOn || !SET.syncCode) return;
@@ -2229,7 +2229,7 @@ function reminderIcs(rm){
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 /* ---------- push-meldingen ---------- */
-const PUSH_URL = 'https://ckhwukostjsutnihzudi.supabase.co/functions/v1/pao/push';
+const PUSH_URL = 'https://pao-trainer.interex.workers.dev/push';
 function pushSupported(){ return 'serviceWorker' in navigator && 'PushManager' in window }
 function urlB64ToU8(s){
   const pad = '='.repeat((4 - s.length % 4) % 4);
@@ -2249,8 +2249,7 @@ async function pushEnable(){
     const kr = await fetch(PUSH_URL + '/key');
     const {key} = await kr.json();
     await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
-    if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:urlB64ToU8(key)});
+    await pushEnsureSub(reg, key);
     SET.pushOn = true; saveSet();
     await pushSync();
     toast(tr('Push-meldingen aan', 'Push notifications on'));
@@ -2260,12 +2259,32 @@ async function pushEnable(){
     return false;
   }
 }
+// abonnement aanmaken, of vernieuwen wanneer de serversleutel niet meer overeenkomt
+// (bijv. na een backend-verhuizing) — zonder nieuwe toestemmingsvraag
+async function pushEnsureSub(reg, key){
+  let sub = await reg.pushManager.getSubscription();
+  if(sub){
+    const cur = sub.options && sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+    const want = urlB64ToU8(key);
+    const same = !!cur && cur.length === want.length && cur.every((b, i) => b === want[i]);
+    if(!same){ try{ await sub.unsubscribe() }catch(e){} sub = null }
+  }
+  if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:urlB64ToU8(key)});
+  return sub;
+}
 async function pushSync(){
   if(!SET.pushOn || !pushSupported()) return;
   try{
     const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
+    let sub = await reg.pushManager.getSubscription();
     if(!sub) return;
+    if(('Notification' in window) && Notification.permission === 'granted'){
+      try{
+        const kr = await fetch(PUSH_URL + '/key');
+        const {key} = await kr.json();
+        sub = await pushEnsureSub(reg, key);
+      }catch(e){}
+    }
     const reminders = (SET.reminders || []).map(r => ({
       id:r.id, time:r.time, w:r.w,
       label: tr('Tijd voor je training: ', 'Time for your training: ') + reminderWorkoutName(r.w)
@@ -3162,6 +3181,10 @@ applyTheme();
 render();
 imgLoadAll().then(() => { if(IMGURL.size && !S) render() });
 if(SET.syncOn && SET.syncCode) setTimeout(() => syncPull(false), 600);
+// pushabonnement bij het opstarten verversen (migreert vanzelf mee bij een serversleutel-wissel)
+if(SET.pushOn && pushSupported()){
+  setTimeout(() => { navigator.serviceWorker.register('sw.js').then(() => pushSync()).catch(() => {}) }, 1500);
+}
 try{
   const wq = new URLSearchParams(location.search).get('workout');
   if(wq){
