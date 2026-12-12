@@ -2414,17 +2414,7 @@ function viewWorkouts(){
   return `
     <h1>Workouts</h1>
     <div class="stack">
-      <div class="label">${tr('Train als een kampioen', 'Train like a champion')}</div>
-      ${ATHLETES.map(a => `
-        <button class="card athcard" data-act="ath-open" data-id="${a.id}">
-          ${athAvatar(a)}
-          <span class="grow">
-            <div style="font-weight:800">${a.name}</div>
-            <div class="hint" style="font-size:12px">${tx(a.sub)}</div>
-            <div class="teaser">${tx(a.teaser)}</div>
-          </span>
-        </button>`).join('')}
-      <div class="label" style="margin-top:10px">${tr('Gericht herstellen', 'Targeted repair')}</div>
+      <div class="label">${tr('Gericht herstellen', 'Targeted repair')}</div>
       ${(() => {
         const pr = problemNums();
         const sel = pr.errs.concat(pr.slows).slice(0, 15);
@@ -2442,6 +2432,16 @@ function viewWorkouts(){
           <div class="hint">${tr('Niets gevonden — geen recente fouten en niets opvallend traags.', 'Nothing found — no recent mistakes and nothing notably slow.')}</div>`}
         </div>`;
       })()}
+      <div class="label" style="margin-top:10px">${tr('Train als een kampioen', 'Train like a champion')}</div>
+      ${ATHLETES.map(a => `
+        <button class="card athcard" data-act="ath-open" data-id="${a.id}">
+          ${athAvatar(a)}
+          <span class="grow">
+            <div style="font-weight:800">${a.name}</div>
+            <div class="hint" style="font-size:12px">${tx(a.sub)}</div>
+            <div class="teaser">${tx(a.teaser)}</div>
+          </span>
+        </button>`).join('')}
       <div class="label" style="margin-top:10px">${tr('Jouw workouts', 'Your workouts')}</div>
       ${BUILTIN.map(w => card(w, true)).join('')}
       ${WORKOUTS.map(w => card(w, false)).join('')}
