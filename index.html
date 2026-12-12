@@ -131,7 +131,7 @@
   .sess-top .icobtn.on{background:var(--ink);color:var(--bg)}
   .sess-top svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .sess-count{font-size:12px;font-weight:700;color:var(--ink3);letter-spacing:.04em}
-  #stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 22px;gap:26px;min-height:0}
+  #stage{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 22px;gap:26px;min-height:0}
   .dirlabel{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
   .bignum{display:flex;gap:.35em;font-weight:800;letter-spacing:-.01em;line-height:1}
   .bignum.n2{font-size:min(38vw,180px)}
@@ -142,6 +142,10 @@
   .bignum,.bigword{transition:opacity .15s,color .15s}
   #session.answering .qwrap .bignum,#session.answering .qwrap .bigword{color:var(--ink3);opacity:.55}
   #answer{position:absolute;inset:-24px 0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;pointer-events:none}
+  /* met foto: antwoord beslaat het hele speelveld en de foto groeit mee met de resterende ruimte */
+  #session.answering.hasimg .qwrap{position:static}
+  #session.answering.hasimg #answer{inset:4px 0;gap:8px}
+  #session.answering.hasimg .ansimg{flex:0 1 auto;min-height:0;max-height:none;max-width:min(92%,560px);border-radius:18px}
   #answer .el{justify-content:center;align-items:center;border-radius:14px;padding:5px 14px;background:var(--bg);background:color-mix(in srgb, var(--bg) 76%, transparent);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
   #answer .ansnum{border-radius:16px;padding:6px 18px;background:var(--bg);background:color-mix(in srgb, var(--bg) 76%, transparent);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
   #answer .el .txt{text-align:center;font-size:clamp(26px,7.5vw,32px);line-height:1.25;font-weight:650;padding-top:0}
@@ -1315,7 +1319,9 @@ function answerSpeech(it){
 function renderSession(){
   const it = S.item;
   const sess = $('#session');
-  sess.classList.toggle('answering', S.state === 'ans' || S.state === 'flash' || S.state === 'peek' || S.state === 'rev');
+  const showAns = S.state === 'ans' || S.state === 'flash' || S.state === 'peek' || S.state === 'rev';
+  sess.classList.toggle('answering', showAns);
+  sess.classList.toggle('hasimg', showAns && IMGURL.has(it.nums[0]));
   sess.classList.toggle('judging', S.state === 'rev');
   sess.classList.toggle('encoding', S.state === 'enc');
   let prompt;
@@ -1355,7 +1361,7 @@ function renderSession(){
       ${S.tempoMs ? `<div class="tempobar">${S.state === 'q' ? `<i style="animation-duration:${S.tempoMs}ms"></i>` : ''}</div>` : ''}
       <div class="qwrap">
         ${prompt}
-        <div id="answer">${(S.state === 'ans' || S.state === 'flash' || S.state === 'peek' || S.state === 'rev') ? (IMGURL.has(it.nums[0]) ? `<img class="ansimg fade" src="${IMGURL.get(it.nums[0])}" alt="" style="max-height:110px">` : '') + answerHtml(it) : ''}</div>
+        <div id="answer">${showAns ? (IMGURL.has(it.nums[0]) ? `<img class="ansimg fade" src="${IMGURL.get(it.nums[0])}" alt="">` : '') + answerHtml(it) : ''}</div>
       </div>
     </div>
     <div class="sess-btns">
